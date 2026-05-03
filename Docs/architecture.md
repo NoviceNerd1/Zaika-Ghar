@@ -19,9 +19,8 @@ The backend is modeled around four isolated yet intercommunicating subdomains. E
 ### 1.2. Vendor Management (Restaurant Domain)
 - **Entities:** `Restaurant` Document.
 - **State Managed:** Business metadata (`restaurantName`, `deliveryTime`, `city`, `country`), operational flags (`isOpen`, `rating`), and relationship mapping (Owner `userId` and array of `menu` references).
-- **Behaviors:** 
-  - Validates 1-to-1 relationship (one User can own one Restaurant).
-  - Handles robust search functionality mapping client queries to a compound text index.
+- **Behaviors:**   - Validates 1-to-1 relationship (one User can own one Restaurant).
+   - Handles robust search functionality leveraging a compound text index for fuzzy-matching across metadata.
 
 ### 1.3. Catalog Management (Menu Domain)
 - **Entities:** `Menu` Document.
@@ -107,8 +106,8 @@ sequenceDiagram
 - **CORS Mitigation:** Dynamic CORS origin logic evaluates incoming requests. Allowed origins are explicit (`http://localhost:5173`, `https://zaika-ghar.vercel.app`), plus a dynamic Regex evaluator (`/^https:\/\/zaika-ghar-[a-zA-Z0-9\-]+\.vercel\.app$/`) specifically architected to permit Vercel's ephemeral preview deployments.
 
 ### 3.2. Data Storage & Query Optimizations (MongoDB)
-- **Text Search Indexing:** The `Restaurant` model replaces inefficient Regex table scans with a dedicated compound text index: `.index({ restaurantName: "text", cuisines: "text", city: "text", country: "text" })`.
-- **Complex Or-Queries:** The search controller (`searchRestaurant`) constructs a dynamic `$or` query mapping to both URL Params (`searchText`) and Query Params (`searchQuery`), falling back securely if either is missing.
+- **Text Search Indexing:** The `Restaurant` model implements a dedicated compound text index: `.index({ restaurantName: "text", cuisines: "text", city: "text", country: "text" })`.
+- **High-Performance Search:** The `searchRestaurant` controller utilizes `{ $text: { $search: query } }` for scoring and fuzzy matching, providing significantly better relevance and performance than `$regex` scans.
 - **Sorting Indices:** Queries are optimized via `{ createdAt: -1 }` indexing to fetch the latest documents without in-memory sorting.
 
 ### 3.3. Memory Management & File Streams
@@ -167,7 +166,7 @@ The `useCartStore` implements a sophisticated cart isolation pattern:
 The `useMenuStore` implements a direct cross-store mutation pattern:
 - On successful `createMenu()`, it calls `useRestaurantStore.getState().addMenuToRestaurant(response.data.menu)` to synchronize the restaurant's menu array without requiring a full API refetch.
 - On successful `editMenu()`, it calls `useRestaurantStore.getState().updateMenuToRestaurant(response.data.menu)`.
-- **Bug:** On successful `removeMenu()`, the call to `useRestaurantStore.getState().removeMenuFromRestaurant(menuId)` is **commented out** (line 97), meaning the restaurant store becomes stale after a menu deletion until the next API refetch.
+- On successful `removeMenu()`, it calls `useRestaurantStore.getState().removeMenuFromRestaurant(menuId)` to ensure the restaurant store remains synchronized and the UI updates instantly.
 
 ### 3.12. Application Bootstrap Lifecycle
 The `App.tsx` component implements a 3-phase initialization protocol:
@@ -223,7 +222,7 @@ graph TD
 | `/admin/*` | ✅ | ✅ | ✅ |
 | `/login`, `/signup` | ❌ (redirects if auth'd) | — | — |
 | `/verify-email` | ✅ | ❌ | — |
-| `/order/status` | ❌ (unguarded) | — | — |
+| `/order/status` | ✅ | ✅ | ❌ |
 
 ---
 
@@ -241,13 +240,12 @@ The application strictly divides logic into discrete endpoint prefixes represent
 
 ### 4.1. Middleware Execution Pipeline
 Every incoming request passes through the following middleware chain in strict order:
-1. `bodyParser.json({ limit: "10mb" })` — Parses JSON payloads.
+1. `express.json({ limit: "10mb" })` — Parses JSON payloads with security-focused size limits.
 2. `express.urlencoded({ extended: true, limit: "10mb" })` — Parses form-encoded data.
-3. `express.json()` — Redundant JSON parser (see note below).
-4. `cookieParser()` — Extracts `req.cookies.token` for downstream auth.
-5. **Custom Logger** — Logs `[timestamp] METHOD /url` to stdout.
-6. `cors(...)` — Dynamic origin validation (allowlist + regex).
-7. `app.options("*")` — Enhanced preflight handler for CORS.
+3. `cookieParser()` — Extracts `req.cookies.token` for downstream auth.
+4. `cors(...)` — Dynamic origin validation (allowlist + regex).
+5. `app.options("*")` — Enhanced preflight handler for CORS.
+6. **Global Error Handler** — A centralized middleware at the bottom of the stack to catch unhandled exceptions, log them with timestamps, and return standardized JSON error responses.
 
 > ⚠️ **Redundancy:** Both `bodyParser.json()` (line 20) and `express.json()` (line 22) are registered. Since Express 4.16+, `express.json()` is identical to `bodyParser.json()`. Only one should exist.
 
@@ -259,7 +257,7 @@ Every incoming request passes through the following middleware chain in strict o
 | Module | Responsibility | Key Details |
 |--------|----------------|-------------|
 | `generateToken.ts` | JWT issuance + cookie attachment | Signs `{ userId }` with `SECRET_KEY`, sets cookie via `getCookieConfig(true)` with 7-day `maxAge`. |
-| `generateVerificationCode.ts` | Email verification codes | Generates a 6-char alphanumeric string from `[A-Za-z0-9]` using `Math.random()`. **Security note:** `Math.random()` is not cryptographically secure; `crypto.randomBytes()` would be stronger. |
+| `generateVerificationCode.ts` | Email verification codes | Generates a 6-char alphanumeric string using `crypto.randomInt()` for cryptographically secure randomness. |
 | `cookieConfig.ts` | Centralized cookie policy | Returns `{ httpOnly: true, secure: true, sameSite: "none", path: "/" }`. Optional 7-day `maxAge`. Domain is intentionally omitted to let browsers auto-scope. |
 | `imageUpload.ts` | Multer buffer → Cloudinary pipeline | Converts the in-memory `file.buffer` to base64, constructs a DataURI, and pushes to Cloudinary. Returns `secure_url`. |
 | `cloudinary.ts` | Cloudinary SDK configuration | Configures via `CLOUD_NAME`, `API_KEY`, `API_SECRET` env vars. |

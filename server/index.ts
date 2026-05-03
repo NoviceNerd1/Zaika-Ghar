@@ -17,16 +17,9 @@ const PORT = process.env.PORT || 3000;
 const DIRNAME = path.resolve();
 
 // --- Middleware ---
-app.use(bodyParser.json({ limit: "10mb" }));
+app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
-app.use(express.json());
 app.use(cookieParser());
-
-// Logger
-app.use((req, res, next) => {
-  console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
-  next();
-});
 
 // --- CORS setup ---
 const allowedOrigins = [
@@ -45,7 +38,6 @@ app.use(
       if (allowedOrigins.includes(origin) || vercelPreviewRegex.test(origin)) {
         callback(null, true);
       } else {
-        console.log(`CORS blocked for origin: ${origin}`);
         callback(new Error("Not allowed by CORS"));
       }
     },
@@ -58,7 +50,7 @@ app.use(
 // Enhanced preflight handling
 app.options("*", (req, res) => {
   const origin = req.headers.origin;
-  if (allowedOrigins.includes(origin!)) {
+  if (origin && allowedOrigins.includes(origin)) {
     res.header("Access-Control-Allow-Origin", origin);
   }
   res.header("Access-Control-Allow-Credentials", "true");
@@ -72,6 +64,18 @@ app.use("/api/v1/user", userRoute);
 app.use("/api/v1/restaurant", restaurantRoute);
 app.use("/api/v1/menu", menuRoute);
 app.use("/api/v1/order", orderRoute);
+
+// --- Global Error Handler ---
+app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  console.error(`[ERROR] ${new Date().toISOString()} - ${err.stack}`);
+  
+  const statusCode = err.statusCode || 500;
+  res.status(statusCode).json({
+    success: false,
+    message: err.message || "Internal Server Error",
+    stack: process.env.NODE_ENV === "production" ? "🥞" : err.stack,
+  });
+});
 
 // --- Static frontend (optional) ---
 // app.use(express.static(path.join(DIRNAME, "/client/dist")));

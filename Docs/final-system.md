@@ -35,17 +35,18 @@ The system revolves around four core Mongoose models:
 ## 4. Concurrency / Performance Strategies
 - **Stateless REST API:** The server is fully stateless, relying on external services (MongoDB) for state, making it horizontally scalable.
 - **Database Indexing:** Specialized indexing on the `Restaurant` model (`{ createdAt: -1 }` and compound text indexes) ensures fast querying for search feeds.
-- **Payload Limits:** `body-parser` and `express.urlencoded` are configured with `10mb` limits to handle base64 image strings safely without exhausting memory.
+- **Global Error Middleware:** A centralized error handler at the bottom of the stack intercepts all exceptions, logging them with timestamps and returning standardized JSON responses.
+- **Payload Limits:** `express.json()` and `express.urlencoded` are configured with `10mb` limits to handle base64 image strings safely.
 
 ## 5. Resilience Patterns
-- **Try-Catch in Async Controllers:** Every controller leverages try-catch blocks to prevent unhandled promise rejections from crashing the Node process.
+- **Global Error Handling:** Implemented a centralized Express error middleware to standardize error responses and improve observability.
 - **Graceful Failure in Third-Party Services:** For instance, in user registration, if the verification email fails to send via Mailtrap, the system catches the error, logs it, and continues to create the user account rather than failing the entire request.
 - **Webhook Signature Verification:** Stripe webhooks are verified using cryptographic signatures (`stripe.webhooks.constructEvent`) to prevent spoofed payment confirmations.
 - **Route Priority Ordering:** Static routes (`/search/all`) are declared before parameterized routes (`/search/:searchText`) in `restaurant.route.ts` to prevent Express from misinterpreting literal path segments as dynamic parameters.
 
 ## 6. Validation Topology
 - **Frontend Only (Zod):** Signup, Login, Restaurant, and Menu forms are validated via Zod schemas (`client/src/schema/`) *before* API calls are fired. This provides instant UX feedback.
-- **Backend Gap:** Controllers accept `req.body` directly without server-side schema validation. `parseInt()` and `JSON.parse()` are called without guards, risking unhandled exceptions.
+- **Backend Gap:** Controllers accept `req.body` directly without server-side schema validation (Next Milestone).
 - **Mongoose Schema Constraints:** Basic constraints (e.g. `required: true`, `min: 1`, `max: 5`, `enum`) act as a last line of defense at the database layer.
 
 ## 7. Security Architecture
@@ -53,16 +54,15 @@ The system revolves around four core Mongoose models:
 |-------|-----------|----------------|
 | **Password Storage** | Bcrypt (10 salt rounds) | `bcrypt.hash(password, 10)` before DB insert. |
 | **Session Tokens** | JWT (7-day TTL) | Signed with `SECRET_KEY`, stored in HTTP-only cookie. |
+| **OTP Generation** | `crypto.randomInt` | Cryptographically secure random number generation. |
 | **Cookie Policy** | `httpOnly`, `secure`, `sameSite: "none"` | Managed centrally via `cookieConfig.ts`. |
 | **CORS** | Allowlist + Regex | Static origins + Vercel preview branch matcher. |
 | **Webhook Integrity** | Stripe HMAC Signatures | `constructEvent()` with `WEBHOOK_ENDPOINT_SECRET`. |
 | **File Upload** | 5MB memory cap | `multer.memoryStorage()` with `fileSize` limit. |
-| **Global Request** | 10MB payload ceiling | `bodyParser.json({ limit: "10mb" })`. |
+| **Global Request** | 10MB payload ceiling | `express.json({ limit: "10mb" })`. |
 
 ## 8. Known Architectural Limitations
 1. **No Rate Limiting:** The API has no `express-rate-limit` or equivalent, making it vulnerable to brute-force login attempts and DDoS.
-2. **No Global Error Middleware:** Each controller duplicates `try-catch` with identical `500` response shapes instead of using a centralized error handler.
-3. **No Request Logging to Persistent Storage:** The custom logger writes only to `stdout`; there is no file or service-based log aggregation.
-4. **`Math.random()` for Verification Codes:** Not cryptographically secure. Should use `crypto.randomInt()`.
-5. **Profile Picture Bug:** `updateProfile` calls Cloudinary but saves the raw base64 string to MongoDB instead of the returned CDN URL.
+2. **No Request Logging to Persistent Storage:** The custom logger writes only to `stdout`; there is no file or service-based log aggregation.
+3. **Soft Delete Implementation:** Not yet globally enforced; physical deletions are still used for some entities.
 

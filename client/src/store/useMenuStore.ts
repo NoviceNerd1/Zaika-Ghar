@@ -93,8 +93,7 @@ export const useMenuStore = create<MenuState>()(
             set({ loading: false, menu: null });
 
             // Update restaurant store by removing the menu
-            // Note: You might need to implement removeMenuFromRestaurant in useRestaurantStore
-            // useRestaurantStore.getState().removeMenuFromRestaurant(menuId);
+            useRestaurantStore.getState().removeMenuFromRestaurant(menuId);
           }
         } catch (error: unknown) {
           const errorMessage =

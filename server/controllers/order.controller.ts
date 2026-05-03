@@ -154,7 +154,7 @@ export const createLineItems = (
   checkoutSessionRequest: CheckoutSessionRequest,
   menuItems: any
 ) => {
-  // 1. create line items
+  // 1. create line items for cart products
   const lineItems = checkoutSessionRequest.cartItems.map((cartItem) => {
     const menuItem = menuItems.find(
       (item: any) => item._id.toString() === cartItem.menuId
@@ -167,12 +167,49 @@ export const createLineItems = (
         product_data: {
           name: menuItem.name,
           images: [menuItem.image],
+          description: menuItem.description,
         },
-        unit_amount: menuItem.price * 100,
+        unit_amount: menuItem.price * 100, // paise
       },
       quantity: cartItem.quantity,
     };
   });
-  // 2. return lineItems
+
+  // 2. Add Delivery Fee (₹40)
+  lineItems.push({
+    price_data: {
+      currency: "inr",
+      product_data: {
+        name: "Delivery Fee",
+        description: "Fixed delivery charge",
+        images: [],
+      },
+      unit_amount: 40 * 100, // ₹40 in paise
+    },
+    quantity: 1,
+  });
+
+  // 3. Add Tax (5% of items)
+  const itemsSubtotal = checkoutSessionRequest.cartItems.reduce(
+    (acc, item) => acc + item.price * item.quantity,
+    0
+  );
+  const taxAmount = Math.round(itemsSubtotal * 0.05);
+
+  if (taxAmount > 0) {
+    lineItems.push({
+      price_data: {
+        currency: "inr",
+        product_data: {
+          name: "Tax (GST)",
+          description: "5% Goods and Services Tax",
+          images: [],
+        },
+        unit_amount: taxAmount * 100,
+      },
+      quantity: 1,
+    });
+  }
+
   return lineItems;
 };

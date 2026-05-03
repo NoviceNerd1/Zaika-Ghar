@@ -12,7 +12,7 @@ import { useEffect } from "react";
 import {
   Package,
   MapPin,
-  DollarSign,
+  IndianRupee,
   Clock,
   User,
   Truck,
@@ -218,13 +218,13 @@ const Orders = () => {
                         </div>
 
                         <div className="flex items-center gap-3">
-                          <DollarSign className="h-4 w-4 text-muted-foreground" />
+                          <IndianRupee className="h-4 w-4 text-muted-foreground" />
                           <div>
                             <p className="text-sm font-medium text-card-foreground">
                               Total Amount
                             </p>
                             <p className="text-lg font-semibold text-primary">
-                              ${(order.totalAmount / 100).toFixed(2)}
+                              ₹{(order.totalAmount / 100).toFixed(2)}
                             </p>
                           </div>
                         </div>
@@ -266,7 +266,7 @@ const Orders = () => {
                                     {item.name}
                                   </span>
                                   <span className="text-muted-foreground text-xs">
-                                    ($
+                                    (₹
                                     {(
                                       (item.price * item.quantity) /
                                       100

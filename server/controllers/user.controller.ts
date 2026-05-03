@@ -13,9 +13,6 @@ import {
 } from "../mailtrap/email.js";
 
 export const signup = async (req: Request, res: Response) => {
-  console.log("REQ.BODY:", req.body);
-  console.log("Contact type:", typeof req.body.contact); // Debug log
-  console.log("Contact value:", req.body.contact); // Debug log
   try {
     const { fullname, email, password, contact } = req.body;
 
@@ -253,7 +250,7 @@ export const updateProfile = async (req: Request, res: Response) => {
       address,
       city,
       country,
-      profilePicture,
+      profilePicture: cloudResponse.secure_url,
     };
 
     const user = await User.findByIdAndUpdate(userId, updatedData, {

@@ -68,7 +68,13 @@ const appRouter = createBrowserRouter([
       },
       {
         path: "order/status",
-        element: <Success />,
+        element: (
+          <RouteGuard
+            requirements={{ requireAuth: true, requireVerified: true }}
+          >
+            <Success />
+          </RouteGuard>
+        ),
       },
 
       // Admin routes (require login + verification + admin role)

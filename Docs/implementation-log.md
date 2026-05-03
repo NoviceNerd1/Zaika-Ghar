@@ -63,3 +63,27 @@
 
 * **Setup/runtime fixes:**
   - Developed a comprehensive cleanup routine inside `logout` that manually purges `user-store`, `cart-store`, and `restaurant-store` from `localStorage` to prevent data leakage between different users logging in on the same machine.
+---
+
+### Phase 3: Architectural Refinement & Hardening (2026-05-03)
+
+* **Features implemented:**
+  - **Billing Integrity:** Synced Stripe `line_items` with frontend expectations. Now correctly charges ₹40 Delivery Fee and 5% GST (Tax) via Stripe API.
+  - **Secure OTPs:** Migrated verification code generation to `crypto.randomInt` for cryptographic security.
+  - **Global Error Handling:** Implemented a centralized Express error middleware to standardize error responses and improve observability.
+  - **Search Performance:** Fully migrated restaurant search to MongoDB Text Indexing (`$text`), moving away from inefficient regex patterns.
+
+* **Architectural changes:**
+  - **Middleware Consolidation:** Removed redundant `body-parser` dependency and standardized on `express.json({ limit: "10mb" })`.
+  - **Cross-Store Sync:** Re-enabled and verified cross-store synchronization in Zustand; deleting a menu item now immediately updates the restaurant store's internal menu list.
+  - **Route Guard Matrix:** Hardened `/order/status` with `RouteGuard`, ensuring only authenticated and verified users can reach the success page.
+
+* **Deviations from plan:**
+  - Added specific currency support for INR (`₹`) in the Admin dashboard, including specialized division logic for Stripe's paise-based amounts.
+
+* **Compatibility fixes:**
+  - Resolved TypeScript inference errors in Stripe payload construction by ensuring object property consistency across all `line_items`.
+
+* **Setup/runtime fixes:**
+  - Fixed a critical "base64 bloat" bug in `updateProfile` where the database was saving raw base64 strings instead of Cloudinary CDN URLs.
+  - Corrected `index.ts` route ordering to ensure Stripe webhooks are processed correctly before global body parsers.

@@ -191,28 +191,10 @@ export const searchRestaurant = async (req: Request, res: Response) => {
     const query: FilterQuery<IRestaurantDocument> = {};
 
     // Build search conditions
-    const searchConditions = [];
-
-    // Search by searchText (from URL parameter)
-    if (searchText.trim()) {
-      searchConditions.push(
-        { restaurantName: { $regex: searchText, $options: "i" } },
-        { city: { $regex: searchText, $options: "i" } },
-        { country: { $regex: searchText, $options: "i" } }
-      );
-    }
-
-    // Search by searchQuery (from query parameter)
-    if (searchQuery.trim()) {
-      searchConditions.push(
-        { restaurantName: { $regex: searchQuery, $options: "i" } },
-        { cuisines: { $regex: searchQuery, $options: "i" } }
-      );
-    }
-
-    // Combine search conditions with OR
-    if (searchConditions.length > 0) {
-      query.$or = searchConditions;
+    // Use MongoDB Text Search across restaurantName, cuisines, city, and country
+    if (searchText.trim() || searchQuery.trim()) {
+      const searchStr = `${searchText} ${searchQuery}`.trim();
+      query.$text = { $search: searchStr };
     }
 
     // Filter by selected cuisines

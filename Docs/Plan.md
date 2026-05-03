@@ -34,19 +34,21 @@ ZaikaGhar is an enterprise-grade, MERN-stack (MongoDB, Express, React, Node.js) 
 
 ### Phase 3: Refinement & Technical Debt (🔄 In-Progress)
 *See `project-tracker.md` for the ultra-detailed technical debt backlog.*
-- [ ] **Billing Discrepancy Fix (CRITICAL):** The frontend UI shows items + ₹40 delivery + 5% tax, but the backend `createCheckoutSession` only bills Stripe for the `cartItems`. Delivery fee and tax must be added as Stripe `line_items`.
-- [x] **Dynamic Webhook Callbacks:** Frontend now passes `window.location.origin` as `frontendOrigin` during checkout so the Stripe success redirect dynamically supports Vercel preview branches.
+- [x] **Billing Discrepancy Fix (CRITICAL):** Synced Stripe line items with frontend fees (₹40 delivery + 5% tax).
+- [x] **Dynamic Webhook Callbacks:** Frontend now passes `window.location.origin` as `frontendOrigin` during checkout.
 - [ ] **Validation:** Introduce `Zod` validation on backend controllers (currently only used in frontend).
-- [ ] **Error Handling:** Replace repetitive `try-catch` blocks with a global `asyncHandler` middleware.
+- [x] **Error Handling:** Implemented a global error handling middleware in `server/index.ts`.
 - [ ] **Memory Optimization:** Refactor `multer` to pipe streams directly to Cloudinary instead of buffering 5MB files in Node.js RAM.
 - [ ] **Data Integrity:** Implement "Soft Deletes" for Menus/Restaurants to protect historical order data.
-- [ ] **Bug Fixes:** Isolate the Stripe `/webhook` from the global `express.json()` parser to prevent cryptographic signature failures.
-- [ ] **Profile Picture Bug:** `updateProfile` uploads to Cloudinary but saves raw base64 to DB instead of the CDN URL.
-- [ ] **Menu Delete Sync Bug:** `useMenuStore.removeMenu()` doesn't sync with `useRestaurantStore`, causing stale menu display.
-- [ ] **Unguarded Route:** `/order/status` is accessible without authentication. Wrap in `<RouteGuard>`.
-- [ ] **Currency Display Bug:** `admin/Orders.tsx` displays prices in `$` (dollars) instead of `₹` (INR).
-- [ ] **Dead Code Cleanup:** Remove ~250 lines of commented-out legacy code across `restaurant.model.ts`, `menu.controller.ts`, and `restaurant.route.ts`.
-- [ ] **Duplicate Body Parser:** Remove redundant `express.json()` call since `bodyParser.json()` is already registered.
+- [x] **Bug Fixes:** Isolated the Stripe `/webhook` from the global parser and ensured correct route ordering.
+- [x] **Profile Picture Bug:** Fixed `updateProfile` to save the Cloudinary CDN URL instead of raw base64.
+- [x] **Menu Delete Sync Bug:** Enabled cross-store synchronization in `useMenuStore.ts`.
+- [x] **Unguarded Route:** Wrapped `/order/status` in `<RouteGuard>`.
+- [x] **Currency Display Bug:** Updated `admin/Orders.tsx` to use `₹` and corrected the division logic.
+- [x] **Dead Code Cleanup:** Purged ~500 lines of dead code and production debug logs.
+- [x] **Duplicate Body Parser:** Consolidated to `express.json({ limit: "10mb" })`.
+- [x] **Search Performance:** Refactored to use MongoDB Text Indexing.
+- [x] **Insecure Codes:** Switched to `crypto.randomInt` for OTP generation.
 
 ### Phase 4: DevOps & Production Deployment (⏳ Pending)
 - [ ] **Environment Variables:** Audit and securely store all production keys (Stripe Live, Mailtrap Prod, Cloudinary).
