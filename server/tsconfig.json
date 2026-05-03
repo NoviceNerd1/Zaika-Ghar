@@ -4,26 +4,27 @@
     /* === File Layout === */
     "rootDir": "./", // source root
     "outDir": "./dist", // compiled output
-
     /* === Module/Environment === */
     "module": "ESNext", // correct casing is important
     "moduleResolution": "node",
     "target": "ESNext",
-    "lib": ["ESNext"],
-    "types": ["node", "express"], // enable Node globals/types
+    "lib": [
+      "ESNext"
+    ],
+    "types": [
+      "node",
+      "express"
+    ], // enable Node globals/types
     "esModuleInterop": true, // smoother default-import interop
     "allowSyntheticDefaultImports": true,
-
     /* === Outputs === */
     "sourceMap": true,
     "declaration": true,
     "declarationMap": true,
-
     /* === Strictness === */
     "strict": true,
     "exactOptionalPropertyTypes": true,
     "noUncheckedIndexedAccess": true,
-
     /* === Style / Misc === */
     "jsx": "react-jsx",
     "isolatedModules": true,
@@ -31,6 +32,11 @@
     "moduleDetection": "force",
     "skipLibCheck": true
   },
-  "include": ["index.ts", "src/**/*"],
-  "exclude": ["node_modules", "dist"]
+  "include": [
+    "**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
 }

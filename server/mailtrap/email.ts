@@ -31,10 +31,10 @@ export const sendWelcomeEmail = async (email: string, name: string) => {
     const res = await client.send({
       from: sender,
       to: recipient,
-      subject: "Welcome to PatelEats",
+      subject: "Welcome to ZaikaGhar",
       html: htmlContent,
       template_variables: {
-        company_info_name: "PatelEats",
+        company_info_name: "ZaikaGhar",
         name: name,
       },
     });
